@@ -1,252 +1,107 @@
-# OQPES Benchmark — Proposed Method vs. Prerna–Sharma (2024)
+# Optimization of an Indefinite Quadratic Function over Efficient Integer Sets
 
-**Exact benchmarking framework for optimizing an indefinite quadratic function over the integer efficient set of a multiobjective integer linear program (MOILP).**
+**Z. Ramdani, B. Brahmi, L. Younsi Abbaci and E. Iftissen**
 
-This repository accompanies the research study **“Optimizing an indefinite quadratic function over the integer efficient set.”** It provides the computational framework used to compare a proposed exact method with an independent implementation of the exact ranking method of Prerna and Sharma (2024).
+Accepted for publication in the *Journal of Computational Technologies*.
 
-> **Research-use note.** The implementation of Prerna–Sharma (2024) in this project is an independent reconstruction from the published methodology. It is not official code from the original authors and should not be presented as such.
+[**Open the interactive article companion**](https://ramdani-sudo.github.io/Optimizing-an-indefinite-quadratic-function-over-the-integer-efficient-set/) · [Table 1](https://ramdani-sudo.github.io/Optimizing-an-indefinite-quadratic-function-over-the-integer-efficient-set/#example) · [Table 2](https://ramdani-sudo.github.io/Optimizing-an-indefinite-quadratic-function-over-the-integer-efficient-set/#results) · [Figure 1](https://ramdani-sudo.github.io/Optimizing-an-indefinite-quadratic-function-over-the-integer-efficient-set/#figures) · [Programs and data](https://ramdani-sudo.github.io/Optimizing-an-indefinite-quadratic-function-over-the-integer-efficient-set/#software)
 
-> **Current release status.** The original `src/oqpes/` implementation and `tests/` suite are included. All user-facing launcher messages are in English. The public package metadata is aligned with the validated stack (Python 3.13.5, NumPy 2.3.5, SciPy 1.17.0, pytest 9.0.2), for which the supplied suite reports `9 passed`. See [`RELEASE_STATUS.md`](RELEASE_STATUS.md).
+This repository contains the Python implementations, the archived measurements and the input specifications for the computational study. The [companion page](https://ramdani-sudo.github.io/Optimizing-an-indefinite-quadratic-function-over-the-integer-efficient-set/) lets readers inspect the 72 decisions in the illustrative example, compare the two methods and download the individual figure panels, tables and experimental records.
 
-## Authors
+## Problem
 
-- **Ramdani Zoubir**¹,*
-- **Brahmi Boualem**¹
-- **Leila Younsi Abbaci**²
-- **Iftissen El-Ghani**³
+Consider a nonempty bounded set of integer decisions
 
-¹ Mathematical Analysis and Applications Laboratory, Faculty of Mathematics and Computer Science, University of Bordj Bou Arreridj, El Anasser, 34030, Bordj Bou Arreridj, Algeria  
-² Department of Electrical Engineering, Faculty of Technology, Research Unit LAMOS, University of Bejaia, Algeria  
-³ LIM Laboratory, Faculty of Exact Sciences, Bouira University, Bouira 10000, Algeria  
-* Corresponding author: **Ramdani Zoubir** — `z.ramdani@univ-bba.dz`
+$$
+X=\{x\in\mathbb Z_+^n\mid Ax\le b,\ \ell\le x\le u\}.
+$$
 
-## Problem studied
+The $p$ rows of $C$ define linear criteria to maximize. A decision $x\in X$ is efficient when no $z\in X$ satisfies $Cz\ge Cx$ componentwise with at least one strict inequality. Denote the efficient set by $E$. The preference problem is
 
-Let
+$$
+\max_{x\in E}\ \varphi(x),\qquad \varphi(x)=x^TQx+d^Tx.
+$$
 
-[
-X=\{x\in\mathbb Z_+^n:Ax\le b\}
-]
+The symmetric matrix $Q$ may be indefinite. Two different decisions with the same nondominated criterion vector can have different preference values. The problem therefore requires a search over efficient decisions, including ties in criterion space.
 
-be the feasible set of a multiobjective integer linear program
+## Methods
 
-[
-\operatorname{VMAX}\{Cx:x\in X\},
-]
+Both implementations test a candidate by maximizing the sum of nonnegative improvements over its criteria. A zero optimum certifies efficiency. A positive optimum provides a dominating feasible decision.
 
-and let (E\subseteq X) denote its Pareto-efficient set. The computational problem considered here is
+### Adaptive projection method
 
-[
-\max\{\varphi(x):x\in E\},
-\qquad
-\varphi(x)=x^TQx+d^Tx,
-]
+The proposed method rewrites the quadratic form as a sum of signed squares using the identity $2x_i x_j=(x_i+x_j)^2-x_i^2-x_j^2$. Secants over integer intervals bound positive terms from above. Tangents bound negative terms from above. A mixed-integer linear master problem supplies the resulting upper bound.
 
-where (Q) is symmetric and may be indefinite. The efficient set is finite but is not explicitly enumerated by the proposed method.
+An efficient candidate can improve the incumbent. A dominated candidate leads to a disjunction requiring a strict improvement in at least one criterion. It removes the entire weakly dominated region of that candidate while preserving all efficient decisions. Interval splits and additional tangents make the approximations exact at the current projections. The algorithm stops when the best efficient value reaches the upper bound. The mathematical guarantee assumes exact subproblem solutions.
 
-## Methods compared
+### Prerna–Sharma ranking method
 
-### 1. Proposed exact method
+The study authors independently implemented the procedure of [Prerna and V. Sharma (2024)](https://doi.org/10.1016/j.cam.2023.115651). For each column $j$ of $Q$, an integer program computes $V_j=\max_{z\in X} z^TQ_{\cdot j}$. Nonnegativity of the decision variables gives the upper bound $\varphi(x)\le(V+d)^Tx$.
 
-The proposed method uses an exact algebraic decomposition of the symmetric quadratic form into signed one-dimensional square terms. For the decomposition used by the implementation,
+The program visits successive linear levels in descending order, evaluates the exact preference of the collected decisions and tests the best eligible quadratic rank for efficiency. It continues until a rank contains an efficient decision. Since SciPy does not expose the final simplex tableau, extra integer programs enumerate tied decisions. The reported total includes these calls. The records also separate the tie-enumeration cost.
 
-[
-x^TQx=\sum_i \rho_i x_i^2+\sum_{i<j}Q_{ij}(x_i+x_j)^2,
-\qquad
-\rho_i=Q_{ii}-\sum_{j\ne i}Q_{ij}.
-]
+## Numerical results reported in the article
 
-The algorithm then constructs a valid mixed-integer linear upper-approximation master problem:
+**Table 1.** In the [two-variable example](https://ramdani-sudo.github.io/Optimizing-an-indefinite-quadratic-function-over-the-integer-efficient-set/#example), 23 of 72 feasible decisions are efficient. The unique maximizer is $(0,7)$ with preference 77. The six master bounds are 181, 157, 109, 91, 83 and 77. The sixth iteration closes the gap without another efficiency test.
 
-- positive convex square terms are upper-bounded by secants over integer projection intervals;
-- negative concave square terms are upper-bounded by global tangents;
-- candidate solutions are checked for MOILP efficiency through a mixed-integer linear efficiency test;
-- dominated regions are removed by valid criterion-space dominance cuts;
-- projection approximations are refined only where needed;
-- the algorithm terminates when an efficient incumbent closes the valid master upper bound.
+**Table 2.** The benchmark comprises 48 configurations and 30 replications per configuration. The same 1,440 inputs were supplied to both methods. The table reports the 1,375 retained pairs. Elapsed times include model construction. SP is the total number of LP, ILP and MILP calls.
 
-In the current implementation, the proposed method solves **MILP subproblems**; its LP and pure-ILP counters are therefore normally zero.
+| Method | Mean time (s) | Median (s) | Max. (s) | Mean SP | Median SP | Faster |
+|:--|--:|--:|--:|--:|--:|--:|
+| Proposed | 1.039 | 0.026 | 51.919 | 5.51 | 2 | 1,139 |
+| Prerna–Sharma | 0.329 | 0.119 | 55.130 | 34.14 | 24 | 236 |
 
-### 2. Prerna–Sharma (2024) benchmark
+The proposed implementation was faster in 82.84% of the pairs and used fewer solver calls in 1,374 pairs. Prerna–Sharma had the lower arithmetic mean runtime. The geometric ratios of proposed to reference measurements were 0.338 for time and 0.124 for solver calls. Excluding tie enumeration gives a workload ratio of 0.134.
 
-The comparison method reconstructs the exact ranking approach described in:
+**Figure 1.** [The four panels](https://ramdani-sudo.github.io/Optimizing-an-indefinite-quadratic-function-over-the-integer-efficient-set/#figures) show median runtime by number of variables, criteria and constraints, and median solver calls by number of variables. The page includes the original PDF panels and the grouped medians. The [paired CSV file](table2_pairs.csv) gives the time and call count of each method by instance seed.
 
-> Prerna, V. Sharma, *Optimization of a quadratic programming problem over an integer efficient set*, Journal of Computational and Applied Mathematics 441 (2024), 115651. DOI: 10.1016/j.cam.2023.115651.
+<details>
+<summary>Experimental protocol and provenance of Table 2</summary>
 
-The implementation reconstructs the associated linear objective, successive linear ranks, quadratic ranks, the efficiency test, and the published stopping rule.
+The design uses $p\in\{5,10,20,50\}$, $n\in\{10,20,50\}$ and $m\in\{10,20,30,50\}$. The seed of replication $r$ is $10^8+10^6p+10^4n+100m+r$. Run order alternates between the two methods. The paper reports Python 3.12.14, NumPy 2.3.5, SciPy 1.17.0, one HiGHS thread, presolve, zero requested MIP gaps, solver seed zero and a nominal 60-second limit per method and instance.
 
-#### Tie-handling note
+The manuscript values are recovered from `campaign/results/results_1.csv` by selecting pairs with two `OPTIMAL` labels. The other 65 pairs reached a time limit. Enumeration found 839 singleton feasible sets among the retained pairs. The reported proposed values for seeds 110201013 and 150501025 are 202 and 287. Enumeration gives 270 and 313, as does Prerna–Sharma. The later proposed implementation recovered these values in separate replays. The historical rows are preserved. See `audit/audit_primary.csv` in the study package.
 
-The general backend `exact_no_good` enumerates tied ranked solutions exactly. Because `scipy.optimize.milp` does not expose the final simplex tableau used by the published ranking procedure, exact tie enumeration may require additional ILP calls. These calls are counted explicitly. The output therefore distinguishes:
+The separate `results.csv` corresponds to the detailed JSON records. It uses the same input instances. The balanced and nondegenerate pilot runs are supplementary and do not enter Table 2.
 
-- `paper_core_SP`: subproblem count corresponding to the reconstructed published core;
-- `implementation_tie_ILP_calls`: additional ILP calls required by the general tie backend;
-- `SP`: total calls actually executed by this implementation;
-- `comparison_safe`: flag indicating whether the reported subproblem count is directly comparable without tie-handling qualification.
+</details>
 
-The mode `paper_declared_unique` is reserved for regression tests where uniqueness of the relevant ranks is independently certified. It must not be used as the general campaign backend.
+## Download and reproduce
 
-## Experimental design
+The [software section](https://ramdani-sudo.github.io/Optimizing-an-indefinite-quadratic-function-over-the-integer-efficient-set/#software) offers two verified downloads. Extract **OQPES-Programs.zip** and **OQPES-Results.tar.xz** into the same directory. The first contains the Python code, Windows launchers, input manifests, figures, tables and checks. The second contains the original CSV and JSON results.
 
-The benchmark follows the coefficient ranges reported for the Prerna–Sharma computational protocol and makes additional reproducibility choices explicit.
+For offline extraction, [download the entire repository](https://github.com/Ramdani-sudo/Optimizing-an-indefinite-quadratic-function-over-the-integer-efficient-set/archive/refs/heads/main.zip) and unzip it. Use Python 3.12 from the repository root. The first command decodes the Base64 files, verifies both SHA-256 checksums and extracts the packages into a new `article/` directory.
 
-### Configuration grid
-
-- number of objectives: `p ∈ {5, 10, 20, 50}`;
-- number of decision variables: `n ∈ {10, 20, 50}`;
-- number of constraints: `m ∈ {10, 20, 30, 50}`;
-- 48 configurations in total;
-- 30 independently generated accepted instances per configuration;
-- **1440 accepted benchmark instances in total**.
-
-### Random coefficient ranges
-
-Independent discrete-uniform draws are used over the following integer ranges:
-
-- `A_ij ∈ {0, …, 20}`;
-- `b_i ∈ {0, …, 100}`;
-- `C_ij ∈ {-100, …, 100}`;
-- `Q_ij, d_j ∈ {-100, …, 100}`.
-
-Additional reproducibility rules used by this project are:
-
-- `Q` is symmetrized;
-- instances are rejected unless `Q` is strictly indefinite;
-- the benchmark model is `X = {x integer >= 0 : Ax <= b}`;
-- instances with an all-zero column of `A` are rejected so that each decision variable receives a finite structural upper bound;
-- the deterministic seed is
-
-  `100000000 + 1000000*p + 10000*n + 100*m + rep`;
-
-- each accepted instance is saved before either method is run;
-- a SHA-256 digest identifies the exact instance supplied to both methods.
-
-The full 1440-row configuration/seed manifest is provided in [`benchmark/benchmark_manifest.csv`](benchmark/benchmark_manifest.csv).
-
-## Fair comparison protocol
-
-Both methods use the same optimization backend through `scipy.optimize.milp` (HiGHS) and are run on the same instance object. The intended common solver settings are:
-
-- one solver thread;
-- presolve enabled;
-- zero relative MIP gap;
-- zero absolute MIP gap passed to HiGHS;
-- identical solver random seed;
-- identical global time limit for each method-instance pair.
-
-The primary runtime measure is **wall-clock time** recorded with `time.perf_counter`. CPU time is also recorded with `time.process_time` as a secondary diagnostic.
-
-## Recorded performance indicators
-
-Each method-instance result records, when available:
-
-- `status`;
-- `termination_reason`;
-- objective value and solution vector;
-- criterion vector;
-- wall-clock time;
-- CPU time;
-- `LP_calls`;
-- `ILP_calls`;
-- `MILP_calls`;
-- `SP = LP_calls + ILP_calls + MILP_calls`;
-- number of iterations;
-- number of dominance cuts;
-- number of refinements;
-- number of efficiency tests;
-- numbers of linear and quadratic ranks for the ranking method;
-- solver and seed metadata;
-- `comparison_safe` and implementation-specific metadata.
-
-Independent exhaustive validation, when used on small instances, is not included in the algorithmic runtime or in `SP`.
-
-## Validation checks supplied with the project
-
-The supplied regression report records nine passing tests in the build environment used when the package was assembled. It also reports:
-
-- the published Prerna–Sharma example is reproduced with `x* = (0, 10)` and `phi* = 820`;
-- the published-core ranking workload is reconstructed as 24 linear ranks, 7 quadratic ranks, `ILP = 27`, `MILP = 7`, `SP = 34`;
-- the general exact no-good tie backend produces the same optimum but executes additional tie-enumeration ILPs;
-- on the same published example, the proposed method returns the same optimum with `SP = 16`, 8 iterations, 6 dominance cuts, and 8 refinements;
-- an independent small-instance exhaustive check gives the same optimum for both exact methods.
-
-See [`TEST_REPORT.txt`](TEST_REPORT.txt) and [`docs/REPRODUCIBILITY.md`](docs/REPRODUCIBILITY.md) for the environment caveat that must be considered when interpreting this historical test report.
-
-## Quick start on Windows with Anaconda
-
-### One-click launcher
-
-1. Clone or download the **complete** repository.
-2. Make sure Anaconda or Miniconda is installed under the standard user directory.
-3. Double-click `START_OQPES.bat`.
-4. The launcher creates `oqpes_py` from `environment.yml` if necessary, activates it, and starts the project menu.
-
-### Manual setup
-
-```bat
-conda env create -f environment.yml
-conda activate oqpes_py
-python -m pip install -e .
-set PYTHONPATH=%CD%\src;%PYTHONPATH%
-python -m pytest -q
+```bash
+python restore.py
+cd article
+python audit/example.py
+python audit/summarize.py
 ```
 
-### Smoke test
+If you extracted the two packages directly, run just the two audit commands in their shared directory. To recreate all 4,321 NPZ inputs from the supplied generators and seeds, check the main benchmark and run the tests, continue with the following commands in a fresh Python 3.12 environment.
 
-```bat
-python -m oqpes smoke --time-limit 60
+```bash
+python -m pip install -e "./campaign[dev]"
+python campaign/restore_instances.py
+python audit/exhaustive_check.py campaign independent_check.csv
+cd campaign
+python -m pytest
+python -m oqpes run-pair --instance instances/P05_N010_M010_R01_seed105101001.npz --output work/pair --validate
 ```
 
-### Generate the full benchmark
+The input generator verifies each instance digest and the binary checksums for each batch. The extracted `docs/programs.md` describes the source files, diagnostics, implementation variants and commands for new runs. Preserve the original records by using a separate output directory.
 
-```bat
-python -m oqpes generate-benchmark --replicates 30 --output instances
-```
+The supplied active version checks decisive bounds again with presolve disabled. The earlier implementation is retained in `campaign/src/oqpes/methods/proposed_method_ORIGINAL_BACKUP.py`. The decomposition test supports both return signatures. No archived timing or objective value was replaced.
 
-### Run the full paired campaign
+## Earlier software release
 
-```bat
-python -m oqpes run-campaign --instances instances --output results --time-limit 60
-```
-
-## Repository structure
-
-A complete executable release is expected to contain:
-
-```text
-.
-├── src/oqpes/                 # algorithm implementations and CLI
-├── tests/                     # unit/regression tests
-├── benchmark/                 # deterministic benchmark manifest
-├── results/                   # result files and result documentation
-├── docs/                      # methodological/reproducibility notes
-├── README.md
-├── AUTHORS.md
-├── CITATION.cff
-├── environment.yml
-├── requirements.txt
-├── pyproject.toml
-├── START_OQPES.bat
-├── RUN_TESTS.bat
-└── RUN_SMOKE_TEST.bat
-```
-
-## Documentation for researchers
-
-- [`docs/EXPERIMENTAL_STUDY.md`](docs/EXPERIMENTAL_STUDY.md): detailed benchmark protocol and interpretation guidance.
-- [`docs/METHOD_OVERVIEW.md`](docs/METHOD_OVERVIEW.md): mathematical and algorithmic overview.
-- [`docs/PRERNA_SHARMA_IMPLEMENTATION.md`](docs/PRERNA_SHARMA_IMPLEMENTATION.md): scope and fairness notes for the independent benchmark implementation.
-- [`docs/REPRODUCIBILITY.md`](docs/REPRODUCIBILITY.md): environment, instance identity, timing, and validation rules.
-- [`results/README.md`](results/README.md): result schema and reporting conventions.
-
-## Reproducibility policy
-
-A performance comparison is considered valid only when both methods are run on the same instance hash, with the same solver backend, thread count, time limit, and campaign-level settings. Objective values should be checked for agreement before runtime conclusions are drawn.
+The pre-existing [source tree](src/oqpes/), [tests](tests/), [release notes](RELEASE_STATUS.md) and [software citation](CITATION.cff) refer to the earlier Python 3.13.5 distribution. Its [reproducibility notes](docs/REPRODUCIBILITY.md) and [Prerna–Sharma implementation notes](docs/PRERNA_SHARMA_IMPLEMENTATION.md) remain available. Use the packages above to work with the article records.
 
 ## Citation
 
-If this repository is used in scientific work, please cite the accompanying manuscript once its final bibliographic information is available. Machine-readable software citation metadata are provided in [`CITATION.cff`](CITATION.cff).
+Z. Ramdani, B. Brahmi, L. Younsi Abbaci and E. Iftissen. *Optimization of an Indefinite Quadratic Function over Efficient Integer Sets*. Accepted for publication in the *Journal of Computational Technologies*.
 
-## License
+[Author information and affiliations](AUTHORS.md) · [Companion page](https://ramdani-sudo.github.io/Optimizing-an-indefinite-quadratic-function-over-the-integer-efficient-set/)
 
-No software license was specified in the supplied project material. Before inviting third parties to reuse, modify, or redistribute the code, the authors should add an explicit license.
+No software license is specified in the supplied project.
